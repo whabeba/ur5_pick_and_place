@@ -1,0 +1,45 @@
+<launch>
+
+  <!-- 1. Startup Gazebo with our custom world -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find simple_arm)/worlds/sorting.world"/>
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui" value="true"/>
+    <arg name="headless" value="false"/>
+    <arg name="debug" value="false"/>
+  </include>
+
+  <!-- 2. Load the URDF into the ROS Parameter Server -->
+  <param name="robot_description"
+    command="$(find xacro)/xacro --inorder '$(find simple_arm)/urdf/arm.xacro'" />
+
+  <!-- 3. Spawn the robot model -->
+  <node name="urdf_spawner" pkg="gazebo_ros" type="spawn_model" respawn="false" output="screen"
+    args="-urdf -model simple_arm -param robot_description"/>
+
+  <!-- 4. Load ROS Control configurations -->
+  <rosparam file="$(find simple_arm)/config/control.yaml" command="load"/>
+
+  <!-- 5. Start the controllers -->
+  <node name="controller_spawner" pkg="controller_manager" type="spawner" respawn="false"
+    output="screen" ns="/simple_arm" args="joint_state_controller
+                                          joint1_position_controller
+                                          joint2_position_controller
+                                          joint3_position_controller
+                                          joint4_position_controller"/>
+
+  <!-- 6. Robot State Publisher for TF -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"
+    respawn="false" output="screen">
+    <remap from="/joint_states" to="/simple_arm/joint_states" />
+  </node>
+
+  <!-- 7. Start Vision Node -->
+  <node name="vision_node" pkg="simple_arm" type="vision_node.py" output="screen"/>
+
+  <!-- 8. Start Task Logic Node (Manual start is safer, but can include here) 
+       <node name="task_node" pkg="simple_arm" type="task_node.py" output="screen"/>
+  -->
+
+</launch>
